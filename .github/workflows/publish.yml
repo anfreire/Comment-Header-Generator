@@ -1,0 +1,55 @@
+name: Publish
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to publish, such as v1.1.0
+        required: true
+
+concurrency: publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Check that the tag matches package.json
+        run: test "$TAG" = "v$(node -p 'require("./package.json").version')"
+
+      - run: npm ci
+      - run: xvfb-run -a npm test
+      - run: npm run package -- --out extension.vsix
+
+      - name: Publish to the Visual Studio Marketplace
+        run: npx vsce publish --oidc --skip-duplicate --packagePath extension.vsix
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists"
+            exit 0
+          fi
+          vsix="commentHeaderGenerator-${TAG#v}.vsix"
+          mv extension.vsix "$vsix"
+          awk -v heading="## [${TAG#v}]" '/^## /{found = index($0, heading) == 1; next} found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" "$vsix" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
