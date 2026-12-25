@@ -1,0 +1,17 @@
+{
+  "name": "test-languages",
+  "description": "Registers the mapped languages that VS Code does not ship",
+  "publisher": "anfreire",
+  "version": "0.0.0",
+  "engines": { "vscode": "^1.60.0" },
+  "contributes": {
+    "languages": [
+      { "id": "bash" },
+      { "id": "mysql" },
+      { "id": "plsql" },
+      { "id": "tsql" },
+      { "id": "pgsql" },
+      { "id": "sqlite" }
+    ]
+  }
+}

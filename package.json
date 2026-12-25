@@ -28,6 +28,11 @@
     "url": "https://github.com/anfreire/Comment-Header-Generator"
   },
   "main": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
   "contributes": {
     "commands": [
       {
@@ -39,7 +44,7 @@
       "editor/context": [
         {
           "command": "commentHeaderGenerator.wrapComment",
-          "when": "editorTextFocus",
+          "when": "editorTextFocus && !editorReadonly",
           "group": "1_modification"
         }
       ]
@@ -49,15 +54,22 @@
       "properties": {
         "commentHeaderGenerator.commentStyles": {
           "type": "object",
-          "description": "Comment styles configuration",
+          "markdownDescription": "Comment styles, grouped into sections that `#commentHeaderGenerator.languageMapping#` refers to. Your styles are added to the built-in `/`, `#` and `-` sections. Set a style or a section to `null` to hide it. See the [customization guide](https://github.com/anfreire/Comment-Header-Generator#customization-guide).",
           "additionalProperties": {
-            "type": "object",
+            "type": [
+              "object",
+              "null"
+            ],
             "additionalProperties": {
-              "type": "object",
+              "type": [
+                "object",
+                "null"
+              ],
               "properties": {
                 "width": {
                   "type": "number",
-                  "description": "Total width of the comment line"
+                  "description": "Total width of the comment line",
+                  "default": 80
                 },
                 "subtractIndentationWidth": {
                   "type": "boolean",
@@ -78,13 +90,18 @@
                             "segment",
                             "selection",
                             "filler"
-                          ]
+                          ],
+                          "description": "`segment` is fixed text, `selection` is the text being wrapped and `filler` repeats its text to fill the line"
                         },
                         "text": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "Text of a segment or filler"
                         },
                         "weight": {
-                          "type": "number"
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "default": 1,
+                          "description": "Share of the free space that this filler takes, relative to the other fillers in the line"
                         },
                         "format": {
                           "type": "string",
@@ -96,7 +113,8 @@
                             "upper",
                             "lower",
                             "capitalize"
-                          ]
+                          ],
+                          "description": "How to format the selection"
                         }
                       },
                       "required": [
@@ -105,15 +123,11 @@
                     }
                   }
                 }
-              },
-              "required": [
-                "width",
-                "lines"
-              ]
+              }
             }
           },
           "default": {
-            "*": {
+            "/": {
               "Single Line": {
                 "width": 80,
                 "lines": [
@@ -319,26 +333,22 @@
         },
         "commentHeaderGenerator.languageMapping": {
           "type": "object",
-          "description": "Map language IDs to comment styles",
-          "markdownDescription": "Map language IDs to comment styles. Language IDs must match VSCode's [language identifiers](https://code.visualstudio.com/docs/languages/identifiers).\n\nYou can specify a single style (`\"javascript\": \"*\"`) or multiple styles (`\"php\": [\"*\", \"#\"]`) for each language.",
-          "patternProperties": {
-            "^[a-zA-Z0-9]+$": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "description": "Single comment style"
+          "markdownDescription": "Map [language identifiers](https://code.visualstudio.com/docs/languages/identifiers) to one section of `#commentHeaderGenerator.commentStyles#` (`\"javascript\": \"/\"`) or several (`\"php\": [\"/\", \"#\"]`). Languages that are not listed offer every style.",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Single comment style"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
                 },
-                {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  },
-                  "description": "Multiple comment styles"
-                }
-              ]
-            }
+                "description": "Multiple comment styles"
+              }
+            ]
           },
-          "additionalProperties": false,
           "default": {
             "javascript": "/",
             "typescript": "/",
