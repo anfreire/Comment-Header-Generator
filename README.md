@@ -10,29 +10,40 @@ A Visual Studio Code extension that helps you create beautifully formatted comme
 - Automatically format comments based on the current language
 - Support for multiple comment styles (C-style, Shell/Python-style, SQL-style)
 - Text formatting options (camelCase, PascalCase, snake_case, kebab-case, capitalize, etc.)
-- Automatic indentation handling
-- Automatic multi-line selection support
+- Automatic indentation handling, with tabs or spaces
+- Works on multi-line selections and on several selections at once
 - **Complete customization** - create your own comment styles from scratch!
 
 ![Python Demo](assets/demo_py.gif)
 
 ## Usage
 
-1. Select text (optional) or place cursor where you want to insert a comment
-2. Right-click and select "Wrap in Comment Block" from context menu, or:
-3. Open the command palette (`Ctrl+Shift+P` or `Cmd+Shift+P`) and type "Wrap in Comment Block"
-4. If no text is selected, you'll be prompted to enter comment text
-5. Choose the comment style if multiple options are available
+1. Select the text to wrap, or place the cursor where you want the comment
+2. Right-click and choose "Wrap in Comment Block", or run it from the command palette (`Ctrl+Shift+P` or `Cmd+Shift+P`)
+3. Choose the comment style, if there is more than one
+4. If no text is selected, enter the comment text
+
+When there is code after the cursor, the comment is inserted above that line.
+
+To run it from the keyboard, add a shortcut to your `keybindings.json`:
+
+```json
+{
+  "key": "ctrl+alt+h",
+  "command": "commentHeaderGenerator.wrapComment",
+  "when": "editorTextFocus && !editorReadonly"
+}
+```
 
 ## Default Language Support
 
 The extension comes with pre-configured comment styles for many languages, but **you can add support for any language** by customizing the settings:
 
-- **C-style comments (`/`)**: JavaScript, TypeScript, Java, C, C++, C#, Go, Rust, JSON, etc.
-- **Hash comments (`#`)**: Python, Ruby, Bash, Shell scripts, etc.
-- **Dash comments (`-`)**: SQL, MySQL, PLSQL, TSQL, etc.
+- **C-style comments (`/`)**: JavaScript, TypeScript, Java, C, C++, C#, Go, Rust, JSON, PHP
+- **Hash comments (`#`)**: Python, Ruby, Bash, Shell scripts, PHP
+- **Dash comments (`-`)**: SQL, MySQL, PL/SQL, T-SQL, PostgreSQL, SQLite
 
-PHP supports both C-style and hash comments.
+Every other language offers all the styles, until you [map it](#how-configuration-works) to the ones you want.
 
 ## Examples
 
@@ -86,7 +97,22 @@ The extension uses two main configuration settings:
 1. `commentHeaderGenerator.commentStyles` - Defines the available comment styles
 2. `commentHeaderGenerator.languageMapping` - Maps languages to specific comment styles
 
-You can completely replace these settings with your own custom configurations.
+Your settings are added to the defaults, so you only write what you want to change. For example, this makes the C-style single line comments 100 columns wide, hides the C-style multi-line ones, and uses the C-style comments in React files:
+
+```json
+"commentHeaderGenerator.commentStyles": {
+  "/": {
+    "Single Line": { "width": 100 },
+    "Multi Line": null
+  }
+},
+"commentHeaderGenerator.languageMapping": {
+  "javascriptreact": "/",
+  "typescriptreact": "/"
+}
+```
+
+Set a style, or a whole section such as `"-"`, to `null` to hide it. When a language has a single style left, it is used without asking.
 
 ### Creating Custom Comment Styles
 
@@ -94,12 +120,10 @@ You can use **any identifier** for your comment styles, not just the default one
 
 ```json
 "commentHeaderGenerator.commentStyles": {
-  // You can modify or replace the default styles
+  // Styles in "/", "#" and "-" are added to the default ones
   "/": { /* C-style comments */ },
-  "#": { /* Hash comments */ },
-  "-": { /* SQL comments */ },
 
-  // Or create entirely new styles with any identifiers you want
+  // You can also create sections with any identifiers you want
   "hearts": {
     "Heart Border": {
       "width": 80,
@@ -147,22 +171,14 @@ You can use **any identifier** for your comment styles, not just the default one
 
 Then map languages to your custom styles:
 
-```diff
-"commentHeaderGenerator.languageMapping": {
-  // You can modify the default mappings
-- "javascript": "/",
-+ "javascript": ["/", "hearts", "banner"],
-}
-```
-
 ```json
 "commentHeaderGenerator.languageMapping": {
-  // Add mappings for any language to any style
-  "markdown": ["hearts", "banner"],
-  "html": "banner",
+  "javascript": ["/", "hearts", "banner"],
   "css": "banner"
 }
 ```
+
+The keys are VS Code's [language identifiers](https://code.visualstudio.com/docs/languages/identifiers).
 
 ### Detailed Configuration Options
 
@@ -170,11 +186,11 @@ Then map languages to your custom styles:
 
 Every comment style consists of:
 
-1. **Style Identifier** (e.g., "/", "#", "-", or any custom name)
-2. **Style Templates** (e.g., "Single Line", "Multi Line", or any custom name)
+1. **Section** (e.g., "/", "#", "-", or any custom name)
+2. **Style** (e.g., "Single Line", "Multi Line", or any custom name)
 3. **Template Configuration**:
    - `width`: Total width of the comment (default: 80)
-   - `subtractIndentationWidth`: Whether to subtract indentation from width (default: false)
+   - `subtractIndentationWidth`: Whether the width includes the indentation (default: false)
    - `lines`: Array of line definitions, each containing content elements
 
 #### Content Elements
@@ -240,7 +256,7 @@ There are three types of elements you can use in your comment styles:
 
 #### Indentation Handling
 
-To preserve document indentation and factor it into the comment width:
+Comments keep the indentation of the line they are inserted in. By default it is added to the width. To make the width include it:
 
 ```json
 {
@@ -288,15 +304,16 @@ And mapping it to a language:
 
 ```json
 "commentHeaderGenerator.languageMapping": {
-  "markdown": "box"
+  "plaintext": "box"
 }
 ```
 
 ### Edge Cases
 
 - **No text selected or entered**: The extension will create a comment with empty content.
-- **No format specified**: If no format is provided for a selection, the text is used as-is.
-- **Comment width too small**: If the width is insufficient, an error is shown.
+- **Several lines selected**: Each line becomes its own line in the comment.
+- **Comment width too small**: If the text does not fit in the width, an error is shown and nothing is changed.
+- **Emojis and wide characters**: They count as two columns, as in the editor. How well they line up depends on your font.
 - **Unknown language**: If a language isn't in the mapping, the extension shows all available styles.
 
 ## License
@@ -310,3 +327,9 @@ MIT
 ## Contribute
 
 Feedback and contributions are welcome! Please check out the [repository](https://github.com/anfreire/Comment-Header-Generator).
+
+```sh
+npm install
+npm test         # runs the tests in VS Code
+npm run package  # builds the .vsix
+```
